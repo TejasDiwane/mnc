@@ -1,0 +1,1 @@
+{"root":["./src/db.ts","./src/index.ts","./src/middelware/adminmiddelware.ts","./src/middelware/usermiddelware.ts","./src/router/admin.ts","./src/router/issue.ts","./src/router/user.ts"],"version":"5.9.3"}

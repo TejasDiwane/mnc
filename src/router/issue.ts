@@ -1,0 +1,114 @@
+import express from "express";
+const { Router } = express;
+import type { Request, Response } from "express";
+
+import {issueModel } from "../db";
+import userMiddleware from "../middelware/usermiddelware";
+import adminMiddleware from "../middelware/adminmiddelware";
+
+const issueRouter = Router();
+
+interface UserAuthRequest extends Request {
+  userId?: string;
+}
+
+interface AdminAuthRequest extends Request {
+  adminId?: string;
+}
+
+/* ================= CREATE ISSUE (USER) ================= */
+issueRouter.post(
+  "/",
+  userMiddleware,
+  async (req: UserAuthRequest, res: Response) => {
+    const userId = req.userId;
+    const { category, description, photoUrl, location } = req.body;
+
+    const newIssue = await issueModel.create({
+      category,
+      description,
+      photoUrl,
+      location,
+      reportedBy: userId,
+    });
+
+    res.json({
+      message: "issue reported successfully",
+      issue: newIssue,
+    });
+  }
+);
+
+/* ================= USER'S ISSUES ================= */
+issueRouter.get(
+  "/my",
+  userMiddleware,
+  async (req: UserAuthRequest, res: Response) => {
+    const userId = req.userId;
+
+    const issues = await issueModel.find({ reportedBy: userId });
+
+    res.json({ issues });
+  }
+);
+
+/* ================= ALL ISSUES (ADMIN) ================= */
+issueRouter.get(
+  "/",
+  adminMiddleware,
+  async (_req: AdminAuthRequest, res: Response) => {
+    const issues = await issueModel
+      .find()
+      .populate("reportedBy", "username contact email");
+
+    res.json({ issues });
+  }
+);
+
+/* ================= UPDATE ISSUE STATUS (ADMIN) ================= */
+issueRouter.put(
+  "/:id/status",
+  adminMiddleware,
+  async (req: AdminAuthRequest, res: Response) => {
+    const issueId = req.params.id;
+    const { status } = req.body;
+
+    await issueModel.findByIdAndUpdate(issueId, { status });
+
+    res.json({
+      message: "issue status updated successfully",
+    });
+  }
+);
+
+/* ================= ISSUE BY ID (ADMIN) ================= */
+issueRouter.get(
+  "/:id",
+  adminMiddleware,
+  async (req: AdminAuthRequest, res: Response) => {
+    const issueId = req.params.id;
+
+    const issue = await issueModel
+      .findById(issueId)
+      .populate("reportedBy", "username contact email");
+
+    res.json({ issue });
+  }
+);
+
+/* ================= ISSUE BY CATEGORY (ADMIN) ================= */
+issueRouter.get(
+  "/category/:category",
+  adminMiddleware,
+  async (req: AdminAuthRequest, res: Response) => {
+    const category = req.params.category;
+
+    const issues = await issueModel
+      .find({ category })
+      .populate("reportedBy", "username contact email");
+
+    res.json({ issues });
+  }
+);
+
+export default issueRouter;
