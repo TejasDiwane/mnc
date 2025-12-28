@@ -1,10 +1,11 @@
 import express from "express";
 const { Router } = express;
 import type { Request, Response } from "express";
-
+import {z} from "zod";
 import {issueModel } from "../db";
 import userMiddleware from "../middelware/usermiddelware";
 import adminMiddleware from "../middelware/adminmiddelware";
+
 
 const issueRouter = Router();
 
@@ -15,7 +16,13 @@ interface UserAuthRequest extends Request {
 interface AdminAuthRequest extends Request {
   adminId?: string;
 }
-
+ 
+const issueSchema=z.object({
+  category:z.string().min(1).max(30),
+  description:z.string().min(1).max(500),
+  photoUrl:z.string().url(),
+  location:z.string().min(5).max(100)
+})
 /* ================= CREATE ISSUE (USER) ================= */
 issueRouter.post(
   "/",
@@ -23,7 +30,11 @@ issueRouter.post(
   async (req: UserAuthRequest, res: Response) => {
     const userId = req.userId;
     const { category, description, photoUrl, location } = req.body;
-
+      const result=issueSchema.safeParse({category,description,photoUrl,location});
+    if(!result.success){    
+      res.json({message:"invalid issue data"});
+      return;
+    }
     const newIssue = await issueModel.create({
       category,
       description,

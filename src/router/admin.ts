@@ -2,7 +2,7 @@ import express from "express";
 const { Router } = express;
 import type { Request, Response } from "express";
 import jwt from "jsonwebtoken";
-
+import {z} from "zod";
 import {adminModel } from "../db";
 import adminMiddleware from "../middelware/adminmiddelware";
 import issueRouter from "./issue";
@@ -13,11 +13,21 @@ interface AdminAuthRequest extends Request {
   adminId?: string;
 }
 
+const adminSchema=z.object({
+  username:z.string().min(3).max(30),
+  email:z.string().email(),
+  password:z.string().min(7).max(15)
+})
 /* ================= SIGNIN ================= */
 adminRouter.post("/signin", async (req: Request, res: Response) => {
   const { email, password } = req.body;
 
   // ✅ Mongoose query (NOT sequelize-style)
+  const result=adminSchema.safeParse({email,password});
+  if(!result.success){
+    res.json({message:"invalid admin data"});
+    return;
+  }
   const admin = await adminModel.findOne({ email });
 
   if (!admin) {
@@ -54,7 +64,11 @@ adminRouter.post(
   async (req: AdminAuthRequest, res: Response) => {
     const adminId = req.adminId;
     const { username } = req.body;
-
+ const result=adminSchema.safeParse({username});
+  if(!result.success){
+    res.json({message:"invalid admin data"});
+    return;
+  }
     await adminModel.findByIdAndUpdate(adminId, {
       username,
     });

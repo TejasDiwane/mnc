@@ -3,6 +3,7 @@ const { Router } = express;
 import type { Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
+import {z} from "zod";
 import {userModel} from "../db";
 import userMiddleware from "../middelware/usermiddelware";
 import issueRouter from "./issue";
@@ -14,10 +15,21 @@ interface AuthRequest extends Request {
   userId?: string;
 }
 
+const profileSchema = z.object({
+  username: z.string().min(3).max(30),
+  email:z.string().email(),
+  contact: z.string().min(10).max(15),
+  password:z.string().min(7).max(15)
+});
+
 /* ================= SIGNUP ================= */
 userRouter.post("/signup", async (req: Request, res: Response) => {
   const { username, email, password, contact } = req.body;
-
+   const result=profileSchema.safeParse({username,email,password,contact});
+   if(!result.success){
+    res.json({message:"invalid user data"});
+    return;
+   }
   const found = await userModel.findOne({ email });
   if (found) {
     res.json({
@@ -43,7 +55,11 @@ userRouter.post("/signup", async (req: Request, res: Response) => {
 /* ================= SIGNIN ================= */
 userRouter.post("/signin", async (req: Request, res: Response) => {
   const { email, password } = req.body;
-
+   const result=profileSchema.safeParse({email,password});
+   if(!result.success){
+    res.json({message:"invalid user data"});
+    return;
+   }
   const user = await userModel.findOne({ email });
   if (!user) {
     res.json({
@@ -79,7 +95,11 @@ userRouter.post(
   async (req: AuthRequest, res: Response) => {
     const userId = req.userId;
     const { username, contact } = req.body;
-
+     const parseResult=profileSchema.safeParse({username,contact});
+     if(!parseResult.success){
+      res.json({message:"invalid profile data"});
+      return;
+     }
     await userModel.findByIdAndUpdate(userId, {
       username,
       contact,
